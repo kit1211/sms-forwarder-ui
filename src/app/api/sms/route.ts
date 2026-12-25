@@ -7,14 +7,10 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * Ingest endpoint for the "Forward SMS to REST API" Android app.
+ * Ingest for legacy GET/query apps (`phone`, `text`, …) and SMS Rest JSON POST
+ * (`sender`, `body`, `sim.slot_index`, `event_id`, `type`, `occurred_at`).
  *
- * The app sends `phone`, `text`, optionally `sim`, `device`, `extra1`, `extra2`.
- * Method may be GET (query string) or POST (form-urlencoded, JSON, or multipart).
- *
- * IMPORTANT: the app expects the body to be exactly the string "OK" (or it will
- * mark the message as failed and retry). We always return text/plain "OK" on
- * success and a non-2xx code on failure.
+ * On success always respond text/plain `ok` (HTTP 200) so the phone marks delivery success.
  */
 async function handle(req: NextRequest): Promise<Response> {
   const settings = await getSettings();
@@ -32,8 +28,13 @@ async function handle(req: NextRequest): Promise<Response> {
     }
   }
 
-  const phone = params.get("phone")?.trim();
-  const body = params.get("text") ?? params.get("message") ?? params.get("msg");
+  const phone =
+    params.get("phone")?.trim() ?? params.get("sender")?.trim() ?? "";
+  const body =
+    params.get("text") ??
+    params.get("message") ??
+    params.get("msg") ??
+    params.get("body");
 
   if (!phone || !body) {
     return text("missing phone or text", 400);
@@ -53,7 +54,7 @@ async function handle(req: NextRequest): Promise<Response> {
     pruneOldMessages(settings.retentionDays).catch(() => {});
   }
 
-  return text("OK", 200);
+  return text("ok", 200);
 }
 
 export const GET = handle;
@@ -69,9 +70,7 @@ async function readParams(req: NextRequest): Promise<URLSearchParams> {
     try {
       if (ctype.includes("application/json")) {
         const json = (await req.json()) as Record<string, unknown>;
-        for (const [k, v] of Object.entries(json ?? {})) {
-          if (v != null) merged.append(k, String(v));
-        }
+        applyJsonIngestParams(merged, json);
       } else if (
         ctype.includes("application/x-www-form-urlencoded") ||
         ctype.includes("multipart/form-data") ||
@@ -94,6 +93,33 @@ async function readParams(req: NextRequest): Promise<URLSearchParams> {
   }
 
   return merged;
+}
+
+function applyJsonIngestParams(
+  merged: URLSearchParams,
+  json: Record<string, unknown>,
+): void {
+  for (const [k, v] of Object.entries(json ?? {})) {
+    if (v == null) continue;
+    if (typeof v === "object") {
+      merged.set(k, JSON.stringify(v));
+      continue;
+    }
+    merged.append(k, String(v));
+  }
+
+  if (typeof json.sender === "string" && !merged.get("phone")) {
+    merged.set("phone", json.sender.trim());
+  }
+  if (typeof json.body === "string" && !merged.get("text")) {
+    merged.set("text", json.body);
+  }
+
+  const sim = json.sim;
+  if (sim && typeof sim === "object" && !merged.get("sim")) {
+    const slot = (sim as Record<string, unknown>).slot_index;
+    if (slot != null) merged.set("sim", String(slot));
+  }
 }
 
 function authHeaderToken(header: string | null): string | null {
