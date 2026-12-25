@@ -7,12 +7,13 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * Ingest for legacy GET/query apps (`phone`, `text`, …) and SMS Rest JSON POST
+ * Ingest via POST only — form-urlencoded, multipart, JSON, or SMS Rest JSON
  * (`sender`, `body`, `sim.slot_index`, `event_id`, `type`, `occurred_at`).
+ * Query string on the same request is merged when present (e.g. `?key=`).
  *
  * On success always respond text/plain `ok` (HTTP 200) so the phone marks delivery success.
  */
-async function handle(req: NextRequest): Promise<Response> {
+export async function POST(req: NextRequest): Promise<Response> {
   const settings = await getSettings();
 
   const params = await readParams(req);
@@ -57,39 +58,33 @@ async function handle(req: NextRequest): Promise<Response> {
   return text("ok", 200);
 }
 
-export const GET = handle;
-export const POST = handle;
-
 async function readParams(req: NextRequest): Promise<URLSearchParams> {
   const merged = new URLSearchParams();
 
   for (const [k, v] of req.nextUrl.searchParams) merged.append(k, v);
 
-  if (req.method === "POST") {
-    const ctype = (req.headers.get("content-type") ?? "").toLowerCase();
-    try {
-      if (ctype.includes("application/json")) {
-        const json = (await req.json()) as Record<string, unknown>;
-        applyJsonIngestParams(merged, json);
-      } else if (
-        ctype.includes("application/x-www-form-urlencoded") ||
-        ctype.includes("multipart/form-data") ||
-        ctype === ""
-      ) {
-        const form = await req.formData();
-        for (const [k, v] of form.entries()) {
-          if (typeof v === "string") merged.append(k, v);
-        }
-      } else {
-        // Fall back to raw text — try urlencoded parse.
-        const raw = await req.text();
-        if (raw) {
-          for (const [k, v] of new URLSearchParams(raw)) merged.append(k, v);
-        }
+  const ctype = (req.headers.get("content-type") ?? "").toLowerCase();
+  try {
+    if (ctype.includes("application/json")) {
+      const json = (await req.json()) as Record<string, unknown>;
+      applyJsonIngestParams(merged, json);
+    } else if (
+      ctype.includes("application/x-www-form-urlencoded") ||
+      ctype.includes("multipart/form-data") ||
+      ctype === ""
+    ) {
+      const form = await req.formData();
+      for (const [k, v] of form.entries()) {
+        if (typeof v === "string") merged.append(k, v);
       }
-    } catch {
-      // Body wasn't parseable; rely on query string only.
+    } else {
+      const raw = await req.text();
+      if (raw) {
+        for (const [k, v] of new URLSearchParams(raw)) merged.append(k, v);
+      }
     }
+  } catch {
+    // Body wasn't parseable; rely on query string only.
   }
 
   return merged;

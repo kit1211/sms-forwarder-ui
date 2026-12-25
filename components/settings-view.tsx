@@ -28,7 +28,6 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog,
   DialogContent,
@@ -72,8 +71,7 @@ export function SettingsView({
   const [showKey, setShowKey] = useState(false);
   const [pending, startTransition] = useTransition();
 
-  const ingestUrlGet = `${baseUrl}/api/sms?${requireApiKey ? `key=${encodeURIComponent(apiKey)}&` : ""}phone=%phonenumber%&text=%text%&sim=%sim%&device=%deviceid%`;
-  const ingestUrlPost = `${baseUrl}/api/sms`;
+  const ingestUrl = `${baseUrl}/api/sms`;
 
   const save = () => {
     startTransition(async () => {
@@ -188,67 +186,38 @@ export function SettingsView({
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <Tabs defaultValue="get">
-            <TabsList>
-              <TabsTrigger value="get">GET</TabsTrigger>
-              <TabsTrigger value="post">POST</TabsTrigger>
-            </TabsList>
-            <TabsContent value="get" className="space-y-3 pt-3">
-              <div>
-                <Label className="text-xs text-muted-foreground">URL (GET)</Label>
-                <div className="mt-1 flex gap-2">
-                  <Input
-                    readOnly
-                    value={ingestUrlGet}
-                    className="font-mono text-xs"
-                    onFocus={(e) => e.currentTarget.select()}
-                  />
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={() => copy(ingestUrlGet, "URL")}
-                  >
-                    <HugeiconsIcon icon={Copy01Icon} className="h-4 w-4" />
-                  </Button>
-                </div>
-                <p className="mt-1.5 text-xs text-muted-foreground">
-                  ใช้กับการตั้งค่า GET ในแอป (ใส่ placeholder %phonenumber%, %text%, %sim%, %deviceid% ตามฟอร์แมตของแอป)
-                </p>
+          <div className="space-y-3">
+            <div>
+              <Label className="text-xs text-muted-foreground">Server URL (POST)</Label>
+              <div className="mt-1 flex gap-2">
+                <Input
+                  readOnly
+                  value={ingestUrl}
+                  className="font-mono text-xs"
+                  onFocus={(e) => e.currentTarget.select()}
+                />
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => copy(ingestUrl, "URL")}
+                >
+                  <HugeiconsIcon icon={Copy01Icon} className="h-4 w-4" />
+                </Button>
               </div>
-            </TabsContent>
-            <TabsContent value="post" className="space-y-3 pt-3">
-              <div>
-                <Label className="text-xs text-muted-foreground">URL (POST)</Label>
-                <div className="mt-1 flex gap-2">
-                  <Input
-                    readOnly
-                    value={ingestUrlPost}
-                    className="font-mono text-xs"
-                    onFocus={(e) => e.currentTarget.select()}
-                  />
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={() => copy(ingestUrlPost, "URL")}
-                  >
-                    <HugeiconsIcon icon={Copy01Icon} className="h-4 w-4" />
-                  </Button>
-                </div>
-                <p className="mt-1.5 text-xs text-muted-foreground">
-                  ในแอป POST: ส่ง form fields <code className="font-mono">phone</code>,{" "}
-                  <code className="font-mono">text</code>, <code className="font-mono">sim</code>,{" "}
-                  <code className="font-mono">device</code>
-                  {requireApiKey ? (
-                    <>
-                      {" "}
-                      และเพิ่ม HTTP header{" "}
-                      <code className="font-mono">x-api-key: &lt;API key&gt;</code>
-                    </>
-                  ) : null}
-                </p>
-              </div>
-            </TabsContent>
-          </Tabs>
+              <p className="mt-1.5 text-xs text-muted-foreground">
+                ในแอปเลือกวิธีส่ง <strong>POST</strong> แล้วส่ง form fields{" "}
+                <code className="font-mono">phone</code>, <code className="font-mono">text</code>,{" "}
+                <code className="font-mono">sim</code>, <code className="font-mono">device</code>
+                {requireApiKey ? (
+                  <>
+                    {" "}
+                    และเพิ่ม HTTP header{" "}
+                    <code className="font-mono">x-api-key: &lt;API key&gt;</code>
+                  </>
+                ) : null}
+              </p>
+            </div>
+          </div>
 
           <Separator />
 

@@ -12,7 +12,7 @@
 
 ## Features
 
-- รับ SMS ผ่าน `GET` หรือ `POST` `/api/sms` (รองรับ form-urlencoded, JSON, query string)
+- รับ SMS ผ่าน `POST` `/api/sms` เท่านั้น (รองรับ form-urlencoded, JSON)
 - **เปิด/ปิดการตรวจ API key ได้** — ตั้งครั้งเดียวในหน้า Settings (เปิดเพื่อความปลอดภัย, ปิดเพื่อ setup ในแอปง่ายขึ้น)
 - หน้า Inbox: ค้นหาข้อความ, กรองตามเบอร์, แสดงเฉพาะที่มี OTP
 - จับและ highlight รหัส OTP อัตโนมัติ + ปุ่ม copy
@@ -58,9 +58,8 @@ curl -X POST "http://localhost:3000/api/sms" \
 
 ### ตั้งค่าในแอป Forward SMS to REST API
 
-ไปที่หน้า `/settings` แล้วคัดลอก URL (GET หรือ POST) ไปวางที่ฟิลด์ `Server URL` ในแอป
-- ถ้าเลือก **GET**: URL ที่หน้า Settings จะมี `key=...&phone=%phonenumber%&text=%text%` ให้แล้ว
-- ถ้าเลือก **POST**: ใช้ URL หลัก แล้วเพิ่ม HTTP header `x-api-key: <YOUR_API_KEY>` ในแอป (ตั้งใน Advanced)
+ไปที่หน้า `/settings` แล้วคัดลอก **Server URL (POST)** ไปวางในแอป
+- เลือกวิธีส่ง **POST** ในแอป แล้วเพิ่ม HTTP header `x-api-key: <YOUR_API_KEY>` (ตั้งใน Advanced) เมื่อเปิดใช้ API key
 
 ## Deploy บน Vercel
 
@@ -92,12 +91,12 @@ curl -X POST "http://localhost:3000/api/sms" \
 
 ## API Reference
 
-### `POST /api/sms` / `GET /api/sms`
+### `POST /api/sms`
 
-รับข้อความจากแอป Forward SMS to REST API
+รับข้อความจากแอป Forward SMS to REST API (**ไม่รองรับ GET**)
 
 **Auth**: ขึ้นกับ Setting `requireApiKey`
-- เปิด (default): ต้องส่ง API key ผ่าน query `?key=`, header `x-api-key`, หรือ `Authorization: Bearer <key>`
+- เปิด (default): ต้องส่ง API key ผ่าน query `?key=` (บน URL เดียวกับ POST), header `x-api-key`, หรือ `Authorization: Bearer <key>`
 - ปิด: รับทุกคน (เหมาะกับ network ส่วนตัว)
 
 | Field | Type | Required |
